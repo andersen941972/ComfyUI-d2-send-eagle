@@ -1,8 +1,22 @@
 from typing import Dict, List, Optional, TypedDict
+import os
+from typing import Dict, List, Optional, TypedDict
 import requests
 
 # (接続タイムアウト, 読み込みタイムアウト) 秒
 DEFAULT_TIMEOUT = (3, 60)
+def resolve_server_token(server: Dict) -> Optional[str]:
+    """token_env があれば環境変数から、なければ token の値を返す。
+    token_env が指定されているのに環境変数が未設定/空なら None を返す。"""
+    env_name = str(server.get("token_env") or "").strip()
+    if env_name:
+        value = os.environ.get(env_name, "").strip()
+        if not value:
+            print(f"[D2 Send Eagle] 環境変数 {env_name} が未設定です "
+                  f"(server: {server.get('name')}) - このサーバーをスキップします")
+            return None
+        return value
+    return str(server.get("token") or "").strip()
 # 自動判定の問い合わせ用。相手がスリープ中でも長く待たないよう短めにする
 PROBE_TIMEOUT = (2, 3)
 
@@ -45,13 +59,15 @@ class EagleAPI:
 
     # #########################################
     # 候補の中から、応答したEagleの一覧を返す
-    # servers: [{"name": ..., "url": "http://IP:41595", "token": ...}, ...]
+    # servers: [{"name": ..., "url": "http://IP:41595", "token": ...or "token_env": "ENV_NAME"}, ...]
     @classmethod
     def detect_servers(cls, servers: List[Dict]) -> List[Dict[str, str]]:
         alive = []
         for server in servers:
             base = cls.normalize_url(str(server.get("url", "")))
-            token = str(server.get("token") or "").strip()
+            token = resolve_server_token(server)
+            if token is None:
+                continue
             name = str(server.get("name") or base)
             try:
                 response = requests.get(
