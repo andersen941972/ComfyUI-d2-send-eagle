@@ -3,10 +3,11 @@
 # eagle_servers.yaml は .gitignore 済みです。トークンを含むためコミットしないでください。
 #
 # eagle_server_url が "auto" のとき、上から順に問い合わせ、応答したEagleへ送信します。
+# トークンは token_env(環境変数名)で渡す方法がおすすめです。token_env があれば token より優先されます。
 servers:
   - name: windows-pc
     url: http://100.x.x.x:41595
-    token: "YOUR_EAGLE_API_TOKEN"
+    token_env: EAGLE_TOKEN_WINDOWS
   - name: mac-mini
     url: http://100.y.y.y:41595
-    token: "YOUR_EAGLE_API_TOKEN"
+    token: "YOUR_EAGLE_API_TOKEN"   # 従来どおり直接書く方式も使えます
